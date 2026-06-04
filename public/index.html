@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Port Checker</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #06080d;
+      --surface: #0d1117;
+      --surface2: #151b25;
+      --border: #1c2433;
+      --border-active: #2563eb;
+      --text: #c9d1d9;
+      --text-muted: #484f58;
+      --accent: #2563eb;
+      --accent-glow: rgba(37, 99, 235, 0.12);
+      --danger: #da3633;
+      --danger-glow: rgba(218, 54, 51, 0.12);
+      --success: #238636;
+      --success-glow: rgba(35, 134, 54, 0.12);
+      --warning: #d29922;
+      --mono: 'JetBrains Mono', 'Fira Code', monospace;
+      --sans: 'Space Grotesk', system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 32px 20px;
+    }
+
+    /* Header */
+    .header {
+      margin-bottom: 36px;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .header h1 {
+      font-family: var(--sans);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #fff 0%, #7aa2f7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      padding: 3px 10px;
+      border-radius: 4px;
+      background: var(--accent);
+      color: #fff;
+    }
+    .header p {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.3px;
+    }
+
+    /* Input area */
+    .input-section {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .input-wrapper {
+      flex: 1;
+      position: relative;
+    }
+    .input-wrapper input {
+      width: 100%;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: var(--mono);
+      outline: none;
+      transition: all 0.2s;
+    }
+    .input-wrapper input:focus {
+      border-color: var(--border-active);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .input-wrapper input::placeholder {
+      color: var(--text-muted);
+    }
+    .btn-check {
+      padding: 14px 28px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: var(--mono);
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-check:hover { background: #3b82f6; transform: translateY(-1px); }
+    .btn-check:active { transform: translateY(0); }
+    .btn-check:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* Quick ports */
+    .quick-section { margin-bottom: 28px; }
+    .section-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 10px;
+    }
+    .quick-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .quick-btn {
+      padding: 7px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--text);
+      font-size: 12px;
+      font-family: var(--mono);
+      cursor: pointer;
+      transition: all 0.12s;
+      position: relative;
+    }
+    .quick-btn:hover {
+      border-color: var(--border-active);
+      background: var(--surface2);
+    }
+    .quick-btn .port-num { color: var(--accent); font-weight: 600; }
+    .quick-btn .port-label { color: var(--text-muted); margin-left: 4px; }
+    .quick-btn.active-port {
+      border-color: var(--danger);
+      background: var(--danger-glow);
+    }
+    .quick-btn.active-port .port-num { color: var(--danger); }
+
+    /* Scan indicator */
+    .scan-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .scan-bar.visible { display: flex; }
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top: 2px solid var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Results */
+    .results { display: flex; flex-direction: column; gap: 10px; }
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .result-header {
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-left: 3px solid transparent;
+    }
+    .result-header.occupied { border-left-color: var(--danger); }
+    .result-header.free { border-left-color: var(--success); }
+    .result-header.killed { border-left-color: var(--warning); }
+
+    .result-info { display: flex; align-items: center; gap: 10px; }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .status-dot.occupied { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+    .status-dot.free { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .status-dot.killed { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
+
+    .port-display { font-size: 17px; font-weight: 700; }
+    .status-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.8px;
+    }
+    .status-badge.occupied { background: var(--danger-glow); color: var(--danger); }
+    .status-badge.free { background: var(--success-glow); color: var(--success); }
+    .status-badge.killed { background: rgba(210, 153, 34, 0.12); color: var(--warning); }
+
+    .result-time { font-size: 11px; color: var(--text-muted); }
+
+    /* Process row */
+    .process-row {
+      margin: 0 18px 14px;
+      background: var(--bg);
+      border-radius: 9px;
+      padding: 14px 16px;
+    }
+    .process-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .process-details { flex: 1; min-width: 220px; }
+    .process-meta {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .meta-item { font-size: 12px; }
+    .meta-label { color: var(--text-muted); }
+    .meta-value { font-weight: 600; }
+    .meta-value.name { color: var(--accent); }
+    .process-conns {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .btn-kill {
+      padding: 9px 18px;
+      background: var(--danger-glow);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-kill:hover { background: var(--danger); color: #fff; }
+    .btn-kill:disabled { opacity: 0.4; cursor: wait; }
+
+    /* Kill log */
+    .kill-log {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .log-entry {
+      padding: 5px 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .log-entry:last-child { border-bottom: none; }
+    .log-x { color: var(--danger); }
+    .log-pid { color: var(--text); }
+    .log-port { color: var(--accent); }
+    .log-ok { color: var(--success); }
+
+    /* Results header */
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .btn-clear {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-family: var(--mono);
+      cursor: pointer;
+    }
+    .btn-clear:hover { color: var(--text); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: var(--mono);
+      animation: slideUp 0.3s ease;
+      z-index: 100;
+    }
+    .toast.success { background: var(--success); color: #fff; }
+    .toast.error { background: var(--danger); color: #fff; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-row">
+        <h1>PORT CHECKER</h1>
+        <span class="badge">LIVE</span>
+      </div>
+      <p>Cek port &middot; Lihat proses &middot; Kill langsung</p>
+    </div>
+
+    <!-- Input -->
+    <div class="input-section">
+      <div class="input-wrapper">
+        <input type="number" id="portInput" placeholder="Masukkan nomor port (1-65535)" min="1" max="65535">
+      </div>
+      <button class="btn-check" id="btnCheck" onclick="checkPort()">CEK</button>
+    </div>
+
+    <!-- Quick ports -->
+    <div class="quick-section">
+      <div class="section-label">Port Umum</div>
+      <div class="quick-grid" id="quickGrid"></div>
+    </div>
+
+    <!-- Scan bar -->
+    <div class="scan-bar" id="scanBar">
+      <div class="spinner"></div>
+      <span>Scanning...</span>
+    </div>
+
+    <!-- Results -->
+    <div id="resultsContainer"></div>
+
+    <!-- Kill log -->
+    <div id="killLogContainer"></div>
+  </div>
+
+  <script>
+    const API = "http://localhost:4444/api";
+
+    function esc(str) {
+      return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    }
+    const results = [];
+    const killLog = [];
+
+    const commonPorts = [
+      { port: 3000, label: "React/Vite" },
+      { port: 3001, label: "Alt Dev" },
+      { port: 4200, label: "Angular" },
+      { port: 5000, label: "Flask" },
+      { port: 5173, label: "Vite" },
+      { port: 8000, label: "Django" },
+      { port: 8080, label: "Proxy" },
+      { port: 8888, label: "Jupyter" },
+      { port: 9000, label: "PHP" },
+      { port: 1337, label: "Strapi" },
+    ];
+
+    // Init quick port buttons
+    function initQuickPorts() {
+      const grid = document.getElementById("quickGrid");
+
+      // First, check which common ports are active
+      fetch(`${API}/scan-common`)
+        .then(r => r.json())
+        .then(data => {
+          const activePorts = data.ports || [];
+          grid.innerHTML = commonPorts.map(cp => `
+            <button class="quick-btn ${activePorts.includes(cp.port) ? 'active-port' : ''}"
+                    onclick="quickCheck(${cp.port})">
+              <span class="port-num">${cp.port}</span>
+              <span class="port-label">${cp.label}</span>
+            </button>
+          `).join("");
+        })
+        .catch(() => {
+          grid.innerHTML = commonPorts.map(cp => `
+            <button class="quick-btn" onclick="quickCheck(${cp.port})">
+              <span class="port-num">${cp.port}</span>
+              <span class="port-label">${cp.label}</span>
+            </button>
+          `).join("");
+        });
+    }
+
+    function quickCheck(port) {
+      document.getElementById("portInput").value = port;
+      checkPort();
+    }
+
+    async function checkPort() {
+      const input = document.getElementById("portInput");
+      const port = parseInt(input.value);
+      if (!port || port < 1 || port > 65535) return;
+
+      const btn = document.getElementById("btnCheck");
+      const scanBar = document.getElementById("scanBar");
+      btn.disabled = true;
+      scanBar.classList.add("visible");
+
+      try {
+        const res = await fetch(`${API}/check/${port}`);
+        const data = await res.json();
+
+        if (data.error) {
+          showToast(data.error, "error");
+          return;
+        }
+
+        data.id = Date.now();
+        data.checkedAt = new Date().toLocaleTimeString("id-ID");
+        results.unshift(data);
+        if (results.length > 20) results.pop();
+
+        renderResults();
+        initQuickPorts(); // refresh active indicators
+      } catch (e) {
+        showToast("Server tidak bisa dihubungi. Pastikan server jalan di port 4444.", "error");
+      } finally {
+        btn.disabled = false;
+        scanBar.classList.remove("visible");
+      }
+    }
+
+    async function killProcess(btn) {
+      const resultId = parseInt(btn.dataset.resultId);
+      const pid = parseInt(btn.dataset.pid);
+      const name = btn.dataset.name;
+      if (btn) { btn.disabled = true; btn.textContent = "KILLING..."; }
+
+      try {
+        const res = await fetch(`${API}/kill/${pid}`, { method: "POST" });
+        const data = await res.json();
+
+        if (data.success) {
+          // Update result
+          const result = results.find(r => r.id === resultId);
+          if (result) {
+            result.processes = result.processes.filter(p => p.pid !== pid);
+            if (result.processes.length === 0) result.status = "killed";
+          }
+          killLog.unshift({
+            pid, name,
+            port: result ? result.port : "?",
+            time: new Date().toLocaleTimeString("id-ID"),
+          });
+          showToast(`PID ${pid} (${name}) killed!`, "success");
+          renderResults();
+          renderKillLog();
+          initQuickPorts();
+        } else {
+          showToast(data.error || "Gagal kill proses", "error");
+          if (btn) { btn.disabled = false; btn.textContent = "KILL"; }
+        }
+      } catch (e) {
+        showToast("Gagal menghubungi server", "error");
+        if (btn) { btn.disabled = false; btn.textContent = "KILL"; }
+      }
+    }
+
+    function renderResults() {
+      const container = document.getElementById("resultsContainer");
+      if (results.length === 0) {
+        container.innerHTML = "";
+        return;
+      }
+
+      let html = `
+        <div class="results-header">
+          <div class="section-label">Hasil Scan</div>
+          <button class="btn-clear" onclick="clearResults()">Bersihkan</button>
+        </div>
+        <div class="results">
+      `;
+
+      results.forEach(r => {
+        const statusClass = r.status === "occupied" ? "occupied" : r.status === "killed" ? "killed" : "free";
+        const statusLabel = r.status === "occupied" ? "TERPAKAI" : r.status === "killed" ? "KILLED" : "TERSEDIA";
+
+        html += `
+          <div class="result-card">
+            <div class="result-header ${statusClass}">
+              <div class="result-info">
+                <div class="status-dot ${statusClass}"></div>
+                <span class="port-display">:${r.port}</span>
+                <span class="status-badge ${statusClass}">${statusLabel}</span>
+              </div>
+              <span class="result-time">${r.checkedAt}</span>
+            </div>
+        `;
+
+        if (r.processes && r.processes.length > 0) {
+          r.processes.forEach(proc => {
+            const states = proc.connections.map(c => c.state).filter((v, i, a) => a.indexOf(v) === i).join(", ");
+            html += `
+              <div class="process-row">
+                <div class="process-main">
+                  <div class="process-details">
+                    <div class="process-meta">
+                      <span class="meta-item"><span class="meta-label">PID </span><span class="meta-value">${proc.pid}</span></span>
+                      <span class="meta-item"><span class="meta-label">PROSES </span><span class="meta-value name">${esc(proc.name)}</span></span>
+                      <span class="meta-item"><span class="meta-label">MEM </span><span class="meta-value">${proc.memory}</span></span>
+                    </div>
+                    <div class="process-conns">
+                      <span>STATE: ${states || '-'}</span>
+                      <span>KONEKSI: ${proc.connections.length}</span>
+                    </div>
+                  </div>
+                  <button class="btn-kill" data-kill="${r.id}-${proc.pid}"
+                          data-result-id="${r.id}" data-pid="${proc.pid}" data-name="${esc(proc.name)}"
+                          onclick="killProcess(this)">
+                    KILL
+                  </button>
+                </div>
+              </div>
+            `;
+          });
+        }
+
+        html += `</div>`;
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function renderKillLog() {
+      const container = document.getElementById("killLogContainer");
+      if (killLog.length === 0) { container.innerHTML = ""; return; }
+
+      let html = `
+        <div class="kill-log">
+          <div class="section-label" style="margin-bottom:10px">Kill Log</div>
+      `;
+      killLog.forEach(log => {
+        html += `
+          <div class="log-entry">
+            <span class="log-x">x</span>
+            PID <span class="log-pid">${log.pid}</span>
+            (${esc(log.name)}) on port <span class="log-port">${log.port}</span>
+            <span class="log-ok">OK</span> - ${log.time}
+          </div>
+        `;
+      });
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function clearResults() {
+      results.length = 0;
+      document.getElementById("resultsContainer").innerHTML = "";
+    }
+
+    function showToast(msg, type) {
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.textContent = msg;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Enter key
+    document.getElementById("portInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") checkPort();
+    });
+
+    // Init
+    initQuickPorts();
+  </script>
+</body>
+</html>
